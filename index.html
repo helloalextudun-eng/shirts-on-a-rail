@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shirts on a rail</title>
+<meta name="description" content="Put your designs on 3D T-shirts and make a looping video of them on a rail.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="show" aria-label="Preview and download">
+    <header><h1>Shirts on a rail</h1><p id="facts">1080 x 1440</p></header>
+    <div class="frame"><canvas id="view" width="540" height="720" aria-label="Live preview of the video"></canvas><video id="result" controls loop playsinline muted hidden></video><p id="wait">Hanging the shirts</p></div>
+    <div class="row" id="left-row" hidden><p id="left-say"></p><button id="left" type="button" class="quiet">Start again</button></div>
+    <div class="play" id="bar-play">
+      <button id="play" type="button" class="quiet">Pause</button>
+      <button id="hear" type="button" class="quiet" aria-pressed="false">Sound on</button>
+      <button id="shot" type="button" class="quiet" disabled>Save picture</button>
+      <button id="shot-photos" type="button" class="quiet" hidden>Picture to Photos</button>
+      <input id="time" type="range" min="0" max="1000" value="0" aria-label="Place in the video">
+    </div>
+    <div class="make">
+      <div class="bar" hidden id="bar"><i id="fill"></i></div>
+      <p id="note" role="status">Working out how the cloth moves.</p>
+      <div class="row">
+        <button id="make" type="button" class="main" disabled>Make the video</button>
+        <button id="save" type="button" class="main" hidden>Download MP4</button>
+        <button id="photos" type="button" class="quiet" hidden>Save to Photos</button>
+        <button id="back" type="button" class="quiet" hidden>Back to the preview</button>
+        <button id="stop" type="button" class="quiet" hidden>Stop</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="set" aria-label="Settings">
+    <div class="up" id="up"><div><h2>Upload your design</h2><p>Give it the whole die line, front and back, with no cropping. It takes the prints off and puts them in the same place on the shirt. SVG gives the cleanest print. PDF, PNG and JPG work too. In Figma, export the frame as SVG, or copy it as SVG and paste it here. A Figma link on its own won't open here, so export the frame first.</p><p id="up-say" role="status"></p></div><button id="die-pick" type="button" class="main">Choose files</button></div>
+    <input id="die-file" type="file" multiple accept=".svg,.pdf,image/svg+xml,application/pdf,image/png,image/jpeg,image/webp" aria-label="Die line files">
+
+    <section id="die" class="edit" hidden aria-label="Check the die line">
+      <p id="die-say" role="status"></p>
+      <div id="die-body" class="stack" hidden>
+        <div id="die-view" class="view"></div>
+        <p class="hint">Drag an edge of a frame if it misses the shirt's body. The frame runs from the neck to the hem and from side to side, without the sleeves.</p>
+        <div class="sides">
+          <div class="side"><h3>Front</h3><div class="drop"><canvas id="die-front" width="460" height="414"></canvas><p id="die-front-none" hidden></p></div></div>
+          <div class="side"><h3>Back</h3><div class="drop"><canvas id="die-back" width="460" height="414"></canvas><p id="die-back-none" hidden></p></div></div>
+        </div>
+        <p class="hint">Press anything on a shirt that should not be printed to take it out. Press the same spot to bring it back.</p>
+        <div class="row"><button id="die-swap" type="button" class="quiet">Swap front and back</button></div>
+        <div id="die-parts-wrap"><h3>What gets printed</h3><div id="die-parts" class="parts"></div></div>
+        <div class="grid">
+          <label>Name<input id="die-name" type="text" autocomplete="off"></label>
+          <label>Shirt colour<span class="col"><input id="die-col" type="color"><input id="die-hex" type="text" maxlength="7" aria-label="Shirt colour as a hex code" spellcheck="false" autocomplete="off"></span></label>
+          <fieldset><legend>Shape</legend><div class="pick"><input type="radio" name="die-cut" id="die-drop" value="drop"><label for="die-drop">Drop shoulder</label><input type="radio" name="die-cut" id="die-boxy" value="boxy"><label for="die-boxy">Boxy</label></div></fieldset>
+        </div>
+        <label class="tick" id="l-die-lines"><input id="die-lines" type="checkbox"><span>Leave out drawn outlines, seams and folds</span></label>
+        <div class="row"><button id="die-add" type="button" class="main">Add to the rail</button><button id="die-all" type="button" class="quiet" hidden></button><button id="die-skip" type="button" class="quiet" hidden>Skip this one</button></div>
+      </div>
+      <div class="row"><button id="die-stop" type="button" class="quiet">Close without adding</button></div>
+    </section>
+
+    <div class="head"><h2>Shirts</h2><div class="row"><button id="undo" type="button" class="quiet" disabled>Undo</button><button id="reset" type="button" class="quiet">Start again</button></div></div>
+    <div class="rail scroll" id="rail"></div>
+    <p class="hint">They come in from left to right in this order. Drag one to move it.</p>
+    <button id="clear" type="button" class="quiet">Take every shirt off the rail</button>
+
+    <details class="plain"><summary>Plain shirts in different colours</summary>
+      <div class="stack">
+        <p class="hint">No design needed. Pick the colours in the order you want them to come in.</p>
+        <div id="swatches" class="swatches"></div>
+        <div class="own"><label for="own-col">Your own colour</label><input id="own-col" type="color" value="#7a5cc4"><button id="own-add" type="button" class="quiet">Add this colour</button></div>
+        <label class="tick"><input id="only-these" type="checkbox" checked><span>Take the other shirts off first</span></label>
+        <label class="tick"><input id="with-print" type="checkbox"><span>Put the selected shirt's print on them</span></label>
+        <button id="hang" type="button" class="main" disabled>Pick a colour first</button>
+      </div>
+    </details>
+
+    <div id="edit" class="edit">
+      <div class="head"><label class="grow">Name<input id="f-name" type="text" autocomplete="off"></label>
+        <div class="row"><button id="earlier" type="button" class="quiet">Move earlier</button><button id="later" type="button" class="quiet">Move later</button></div></div>
+      <div class="sides" id="sides"></div>
+      <div class="grid">
+        <label>Shirt colour<span class="col"><input id="f-col" type="color"><input id="f-hex" type="text" maxlength="7" aria-label="Shirt colour as a hex code" spellcheck="false" autocomplete="off"></span></label>
+        <fieldset><legend>Shape</legend><div class="pick"><input type="radio" name="cut" id="cut-drop" value="drop"><label for="cut-drop">Drop shoulder</label><input type="radio" name="cut" id="cut-boxy" value="boxy"><label for="cut-boxy">Boxy</label></div></fieldset>
+        <fieldset><legend>Fabric</legend><div class="pick"><input type="radio" name="fin" id="fin-plain" value="plain"><label for="fin-plain">Plain cotton</label><input type="radio" name="fin" id="fin-washed" value="washed"><label for="fin-washed">Washed</label></div></fieldset>
+        <label id="l-wash"><span>How washed</span><input id="f-wash" type="range" min="10" max="100"></label>
+        <label id="l-washcol">Faded colour<span class="col"><input id="f-washcol" type="color"><input id="f-washhex" type="text" maxlength="7" aria-label="Faded colour as a hex code" spellcheck="false" autocomplete="off"></span></label>
+      </div>
+      <label class="tick"><input id="f-flip" type="checkbox"><span>This shirt turns round while it rests</span></label>
+      <button id="remove" type="button" class="quiet">Take this shirt off the rail</button>
+    </div>
+
+    <h2>Video</h2>
+    <fieldset><legend>Size</legend><div class="pick many" id="sizes"></div></fieldset>
+    <fieldset><legend>Quality</legend><div class="pick"><input type="radio" name="q" id="q-1" value="1"><label for="q-1"><span>Times one<small id="q-1-px"></small></span></label><input type="radio" name="q" id="q-2" value="2"><label for="q-2"><span>Times two<small id="q-2-px"></small></span></label></div><p id="q-say" class="hint" aria-live="polite"></p></fieldset>
+    <fieldset class="half"><legend>Top rail shows</legend><div class="pick"><input type="radio" name="swap" id="swap-front" value="front"><label for="swap-front">Fronts</label><input type="radio" name="swap" id="swap-back" value="back"><label for="swap-back">Backs</label></div></fieldset>
+
+    <label class="half"><span>Times the loop plays</span><input id="f-loops" type="range" min="1" max="8"></label>
+
+    <h2>Words behind the shirts</h2>
+    <label class="tick"><input id="bt-on" type="checkbox"><span>Show words on the wall, like your brand name</span></label>
+    <div id="bt-set" class="stack" hidden>
+      <label>Words<textarea id="bt-words" rows="2" placeholder="Your brand name"></textarea></label>
+      <div class="grid">
+        <div class="side"><label>Font<input id="bt-font" type="text" list="fonts" autocomplete="off" spellcheck="false"></label><datalist id="fonts"></datalist><div class="row"><button id="bt-own" type="button" class="quiet">Upload a font</button></div><p class="hint">Pick one, type any Google Fonts name, or upload your own.</p><p id="bt-say" role="status"></p></div>
+        <div class="side"><fieldset><legend>Weight</legend><div class="pick three"><input type="radio" name="btw" id="bt-w400" value="400"><label for="bt-w400">Regular</label><input type="radio" name="btw" id="bt-w700" value="700"><label for="bt-w700">Bold</label><input type="radio" name="btw" id="bt-w900" value="900"><label for="bt-w900">Black</label></div></fieldset>
+        <fieldset><legend>Where</legend><div class="pick three"><input type="radio" name="btp" id="bt-once" value="once"><label for="bt-once">Once</label><input type="radio" name="btp" id="bt-rails" value="rails"><label for="bt-rails">Each rail</label><input type="radio" name="btp" id="bt-all" value="all"><label for="bt-all">All over</label></div></fieldset></div>
+        <label><span>Width, of the picture</span><input id="bt-size" type="range" min="10" max="240"></label>
+        <label><span>Opacity</span><input id="bt-op" type="range" min="2" max="100"></label>
+        <label><span>Up and down <output id="o-bty"></output></span><input id="bt-y" type="range" min="0" max="100"></label>
+        <label><span>Letter spacing</span><input id="bt-gap" type="range" min="-10" max="60"></label>
+        <label>Colour<span class="col"><input id="bt-col" type="color"><input id="bt-hex" type="text" maxlength="7" aria-label="Colour of the words as a hex code" spellcheck="false" autocomplete="off"></span></label>
+      </div>
+    </div>
+    <input id="bt-file" type="file" accept=".ttf,.otf,.woff,.woff2,font/*" aria-label="Your own font file">
+
+    <h2>Sound</h2>
+    <label class="tick"><input id="f-snd" type="checkbox"><span>Hangers sliding on the rail</span></label>
+    <div class="grid" id="snd-set">
+      <label><span>Loudness</span><input id="f-loud" type="range" min="10" max="100"></label>
+      <div class="side"><span class="lab">Your own hanger sound</span><div class="row"><button id="snd-pick" type="button" class="quiet">Choose a sound</button><button id="snd-clear" type="button" class="quiet" hidden>Use the default</button></div><p class="hint" id="snd-name">MP3 or WAV. It plays each time the hangers move.</p></div>
+    </div>
+    <input id="snd-file" type="file" accept="audio/*,.mp3,.wav,.m4a" aria-label="Your own hanger sound">
+
+    <h2>Movement</h2>
+    <div class="grid">
+      <label><span>Speed</span><input id="f-speed" type="range" min="70" max="140"></label>
+      <label><span>Pause on each shirt</span><input id="f-pause" type="range" min="0.2" max="1.5"></label>
+      <label><span>Swing</span><input id="f-swing" type="range" min="0" max="160"></label>
+      <label><span>Angle to the camera</span><input id="f-yaw" type="range" min="0" max="45"></label>
+    </div>
+
+    <h2>Scene</h2>
+    <div class="grid">
+      <label>Backdrop<span class="col"><input id="f-bg" type="color"><input id="f-bghex" type="text" maxlength="7" aria-label="Backdrop as a hex code" spellcheck="false" autocomplete="off"></span></label>
+      <label>Hangers<span class="col"><input id="f-wood" type="color"><input id="f-woodhex" type="text" maxlength="7" aria-label="Hanger colour as a hex code" spellcheck="false" autocomplete="off"></span></label>
+    </div>
+  </section>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
